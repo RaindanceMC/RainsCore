@@ -27,7 +27,7 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * Carries out {@link PlayerAction}s on a player, on the thread that owns them. Timed attributes are transient
  * modifiers: never written to the player's file, so a crash or a quit cannot leave anybody tiny for good. The same
- * attribute again restarts its time rather than stacking.
+ * attribute or command chain again restarts its time rather than stacking. Call {@link #finishAll()} when stopping.
  */
 public final class ActionRunner {
 
@@ -38,6 +38,7 @@ public final class ActionRunner {
     private final Random random = new Random();
     private final Map<String, Long> generations = new ConcurrentHashMap<>();
     private final AtomicLong counter = new AtomicLong();
+    private final Map<String, List<String>> pendingUndo = new ConcurrentHashMap<>();
 
     public ActionRunner(Plugin plugin, LogChannel log) {
         this.plugin = plugin;
@@ -90,9 +91,52 @@ public final class ActionRunner {
             case PlayerAction.ActionBar b -> player.sendActionBar(text(b.text(), values));
             case PlayerAction.Title t -> player.showTitle(net.kyori.adventure.title.Title.title(text(t.title(), values),
                     t.subtitle().isEmpty() ? Component.empty() : text(t.subtitle(), values)));
-            case PlayerAction.Command c -> {
-                String command = PlayerActions.fillCommand(c.command(), values);
-                Scheduling.global(plugin, () -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command));
+            case PlayerAction.Command c -> command(player, c, values);
+        }
+    }
+
+    private void command(Player player, PlayerAction.Command c, Map<String, String> values) {
+        List<String> run = c.commands().stream().map(line -> PlayerActions.fillCommand(line, values)).toList();
+        Scheduling.global(plugin, () -> dispatch(run));
+        if (c.undo().isEmpty()) {
+            return;
+        }
+        List<String> undo = c.undo().stream().map(line -> PlayerActions.fillCommand(line, values)).toList();
+        // the same chain again restarts its time: the first undo must not end the second run early
+        String slot = player.getUniqueId() + "/" + c.hashCode();
+        long generation = counter.incrementAndGet();
+        generations.put(slot, generation);
+        pendingUndo.put(slot, undo);
+        Scheduling.globalLater(plugin, c.seconds() * 20L, () -> {
+            if (generations.remove(slot, generation)) {
+                pendingUndo.remove(slot);
+                dispatch(undo);
+            }
+        });
+    }
+
+    /**
+     * Runs every undo that is still waiting, at once. For when the plugin stops: a reward that put somebody in
+     * adventure mode must not outlive a restart. A crash skips this; keep undos to things a crash may leave behind.
+     */
+    public void finishAll() {
+        pendingUndo.keySet().forEach(slot -> {
+            List<String> undo = pendingUndo.remove(slot);
+            generations.remove(slot);
+            if (undo != null) {
+                dispatch(undo);
+            }
+        });
+    }
+
+    private void dispatch(List<String> commands) {
+        for (String command : commands) {
+            try {
+                if (!Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command)) {
+                    log.warn("The command '{}' from an action is unknown.", command);
+                }
+            } catch (RuntimeException failed) {
+                log.warn(failed, "The command '{}' from an action failed", command);
             }
         }
     }

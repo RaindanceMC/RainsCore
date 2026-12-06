@@ -31,7 +31,14 @@ public sealed interface PlayerAction {
     record Title(String title, String subtitle) implements PlayerAction {
     }
 
-    /** Run by the console. Placeholder values are cut down to letters, digits and underscores here. */
-    record Command(String command) implements PlayerAction {
+    /**
+     * Commands run by the console, in order. With {@code seconds}, {@code undo} runs that much later, so anything a
+     * command can do can also be temporary. Placeholder values are cut down to letters, digits and underscores here.
+     */
+    record Command(java.util.List<String> commands, int seconds, java.util.List<String> undo) implements PlayerAction {
+        public Command {
+            commands = java.util.List.copyOf(commands);
+            undo = java.util.List.copyOf(undo);
+        }
     }
 }

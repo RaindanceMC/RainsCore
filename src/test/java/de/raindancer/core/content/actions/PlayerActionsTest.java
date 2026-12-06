@@ -34,7 +34,22 @@ class PlayerActionsTest {
                 new PlayerAction.Message("<gray>hi {viewer}"),
                 new PlayerAction.ActionBar("<gray>{viewer}"),
                 new PlayerAction.Title("<red>Boo", "<gray>from {viewer}"),
-                new PlayerAction.Command("give {player} cookie 1"));
+                new PlayerAction.Command(List.of("give {player} cookie 1"), 0, List.of()));
+    }
+
+    @Test
+    @DisplayName("command chains run in order and can be undone after their time, with or without a leading slash")
+    void commandChains() {
+        var parsed = PlayerActions.parse(List.of(
+                Map.of("command", List.of("/gamemode adventure {player}", "effect give {player} glowing 60"),
+                        "seconds", 60, "undo", List.of("gamemode survival {player}", "effect clear {player} glowing")),
+                Map.of("command", "say hi", "undo", "say bye"),
+                Map.of("command", List.of())));
+        assertThat(parsed.actions()).containsExactly(new PlayerAction.Command(
+                List.of("gamemode adventure {player}", "effect give {player} glowing 60"), 60,
+                List.of("gamemode survival {player}", "effect clear {player} glowing")));
+        assertThat(parsed.problems()).hasSize(2);
+        assertThat(parsed.problems().get(0)).contains("undo").contains("seconds");
     }
 
     @Test

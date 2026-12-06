@@ -63,9 +63,28 @@ public final class PlayerActions {
             case "message" -> new PlayerAction.Message(text(map, "message"));
             case "actionbar" -> new PlayerAction.ActionBar(text(map, "actionbar"));
             case "title" -> new PlayerAction.Title(text(map, "title"), map.get("subtitle") == null ? "" : String.valueOf(map.get("subtitle")));
-            case "command" -> new PlayerAction.Command(text(map, "command").replaceFirst("^/", ""));
+            case "command" -> command(map);
             default -> throw new IllegalArgumentException("unknown kind " + kind);
         };
+    }
+
+    private static PlayerAction.Command command(Map<?, ?> map) {
+        List<String> commands = lines(map.get("command"));
+        if (commands.isEmpty()) {
+            throw new IllegalArgumentException("command is empty");
+        }
+        List<String> undo = lines(map.get("undo"));
+        if (!undo.isEmpty() && !map.containsKey("seconds")) {
+            throw new IllegalArgumentException("undo needs seconds: how long until it runs");
+        }
+        return new PlayerAction.Command(commands, undo.isEmpty() ? 0 : seconds(map), undo);
+    }
+
+    /** One command or a list of them; a leading slash is allowed, as typed in chat. */
+    private static List<String> lines(Object raw) {
+        List<?> items = raw instanceof List<?> list ? list : raw == null ? List.of() : List.of(raw);
+        return items.stream().map(String::valueOf).map(String::strip).filter(line -> !line.isEmpty())
+                .map(line -> line.replaceFirst("^/", "")).toList();
     }
 
     private static String name(Map<?, ?> map, String key) {
