@@ -32,4 +32,15 @@ class RarityTest {
         assertThat(Rarity.parse("shiny")).isEmpty();
         assertThat(Rarity.parse(null)).isEmpty();
     }
+
+    @Test
+    @DisplayName("compares and steps down, and writes its own colour tag")
+    void compare() {
+        assertThat(Rarity.EPIC.atLeast(Rarity.RARE)).isTrue();
+        assertThat(Rarity.EPIC.atLeast(Rarity.EPIC)).isTrue();
+        assertThat(Rarity.RARE.atLeast(Rarity.EPIC)).isFalse();
+        assertThat(Rarity.COMMON.below()).isEmpty();
+        assertThat(Rarity.RARE.below()).contains(Rarity.UNCOMMON);
+        assertThat(Rarity.COMMON.tag()).isEqualTo("<#bfbab0>");
+    }
 }

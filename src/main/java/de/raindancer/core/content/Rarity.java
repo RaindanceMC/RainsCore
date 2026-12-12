@@ -45,6 +45,19 @@ public enum Rarity {
         return ordinal() + 1 < values().length ? Optional.of(values()[ordinal() + 1]) : Optional.empty();
     }
 
+    /** {@code <#rrggbb>}, ready to put in front of a MiniMessage text. */
+    public String tag() {
+        return "<" + hex() + ">";
+    }
+
+    public boolean atLeast(Rarity other) {
+        return ordinal() >= other.ordinal();
+    }
+
+    public Optional<Rarity> below() {
+        return ordinal() == 0 ? Optional.empty() : Optional.of(values()[ordinal() - 1]);
+    }
+
     public String id() {
         return name().toLowerCase(Locale.ROOT);
     }
