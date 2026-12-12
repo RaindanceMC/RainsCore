@@ -125,6 +125,14 @@ public final class Figure {
         return all;
     }
 
+    /** Gives one bone another look: a lamp that lights, a badge in a new colour. A bone without a display is ignored. */
+    public void dress(String bone, String model) {
+        ItemDisplay part = parts.get(bone);
+        if (part != null && part.isValid()) {
+            part.setItemStack(itemOf(model));
+        }
+    }
+
     /** Stands in {@code pose}, blending there over {@code ticks}. */
     public void show(Pose pose, int ticks) {
         shown = pose;
