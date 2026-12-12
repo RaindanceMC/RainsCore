@@ -27,6 +27,22 @@ class FigureMathTest {
         return m.transformPosition(new Vector3f(x, y, z));
     }
 
+    /** What the client draws: an item display turns its item half round about y before it applies the matrix. */
+    private static Matrix4f asDrawn(Matrix4f display) {
+        return new Matrix4f(display).rotateY((float) Math.PI);
+    }
+
+    @Test
+    @DisplayName("the art's south face is the figure's front: yaw 0 shows it to the south, yaw -90 to the east")
+    void artFacesForward() {
+        Vector3f south = asDrawn(FigureMath.transforms(MODEL, Pose.REST, 0f).get("body"))
+                .transformDirection(new Vector3f(0, 0, 1));
+        assertThat(south.z).isCloseTo(1f, within(1e-5f));
+        Vector3f east = asDrawn(FigureMath.transforms(MODEL, Pose.REST, -90f).get("arm"))
+                .transformDirection(new Vector3f(0, 0, 1));
+        assertThat(east.x).isCloseTo(1f, within(1e-5f));
+    }
+
     @Test
     @DisplayName("at rest every bone sits at its pivot, in blocks")
     void rest() {
@@ -86,8 +102,8 @@ class FigureMathTest {
                 Bone.child("arm", "body", new Vector3f(3, 8, 0), "test:arm")));
         Map<String, Matrix4f> at = FigureMath.transforms(held, Pose.REST, 0f);
         assertThat(origin(at.get("body")).y).as("the joint stays put").isCloseTo(6 / 16f, within(1e-5f));
-        assertThat(point(at.get("body"), 1, 0, 0).x).as("a block of model is half a block").isCloseTo(0.5f, within(1e-5f));
-        assertThat(point(at.get("arm"), 1, 0, 0).x - origin(at.get("arm")).x).as("the child is not shrunk")
+        assertThat(point(asDrawn(at.get("body")), 1, 0, 0).x).as("a block of model is half a block").isCloseTo(0.5f, within(1e-5f));
+        assertThat(point(asDrawn(at.get("arm")), 1, 0, 0).x - origin(at.get("arm")).x).as("the child is not shrunk")
                 .isCloseTo(1f, within(1e-5f));
         assertThat(origin(at.get("arm")).x).as("nor moved").isCloseTo(3 / 16f, within(1e-5f));
     }

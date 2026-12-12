@@ -38,10 +38,11 @@ public final class FigureMath {
                             (float) Math.toRadians(rotation.z));
             world.put(bone.name(), matrix);
         }
+        // An item display turns its item half round about y before drawing it; turning it back here makes the art's
+        // south face the figure's front, the way yaw and the skeleton above already assume.
         Map<String, Matrix4f> drawn = new LinkedHashMap<>();
         for (Bone bone : model.bones()) {
-            Matrix4f joint = world.get(bone.name());
-            drawn.put(bone.name(), bone.scale() == 1f ? joint : new Matrix4f(joint).scale(bone.scale()));
+            drawn.put(bone.name(), new Matrix4f(world.get(bone.name())).scale(bone.scale()).rotateY((float) Math.PI));
         }
         return drawn;
     }
