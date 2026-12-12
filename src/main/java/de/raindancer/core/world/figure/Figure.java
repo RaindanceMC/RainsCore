@@ -133,6 +133,14 @@ public final class Figure {
         }
     }
 
+    /** Shows nothing on one bone until it is {@link #dress dressed} again: an empty hand. */
+    public void undress(String bone) {
+        ItemDisplay part = parts.get(bone);
+        if (part != null && part.isValid()) {
+            part.setItemStack(ItemStack.empty());
+        }
+    }
+
     /** Stands in {@code pose}, blending there over {@code ticks}. */
     public void show(Pose pose, int ticks) {
         shown = pose;

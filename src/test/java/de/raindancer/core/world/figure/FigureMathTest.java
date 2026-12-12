@@ -77,4 +77,26 @@ class FigureMathTest {
                 Bone.root("a", new Vector3f(), "x:a"), Bone.root("a", new Vector3f(), "x:b"))))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    @DisplayName("a scaled bone draws its own display smaller, about its joint, and its children stay full size")
+    void scaledBone() {
+        FigureModel held = FigureModel.of(1f, List.of(
+                Bone.root("body", new Vector3f(0, 6, 0), "test:body").scaled(0.5f),
+                Bone.child("arm", "body", new Vector3f(3, 8, 0), "test:arm")));
+        Map<String, Matrix4f> at = FigureMath.transforms(held, Pose.REST, 0f);
+        assertThat(origin(at.get("body")).y).as("the joint stays put").isCloseTo(6 / 16f, within(1e-5f));
+        assertThat(point(at.get("body"), 1, 0, 0).x).as("a block of model is half a block").isCloseTo(0.5f, within(1e-5f));
+        assertThat(point(at.get("arm"), 1, 0, 0).x - origin(at.get("arm")).x).as("the child is not shrunk")
+                .isCloseTo(1f, within(1e-5f));
+        assertThat(origin(at.get("arm")).x).as("nor moved").isCloseTo(3 / 16f, within(1e-5f));
+    }
+
+    @Test
+    @DisplayName("a bone is full size unless told otherwise, and the old four-part form still makes one")
+    void defaultScale() {
+        assertThat(new Bone("arm", null, new Vector3f(), "test:arm").scale()).isEqualTo(1f);
+        assertThatThrownBy(() -> Bone.root("arm", new Vector3f(), "test:arm").scaled(0f))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }

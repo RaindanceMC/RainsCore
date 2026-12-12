@@ -38,6 +38,11 @@ public final class FigureMath {
                             (float) Math.toRadians(rotation.z));
             world.put(bone.name(), matrix);
         }
-        return world;
+        Map<String, Matrix4f> drawn = new LinkedHashMap<>();
+        for (Bone bone : model.bones()) {
+            Matrix4f joint = world.get(bone.name());
+            drawn.put(bone.name(), bone.scale() == 1f ? joint : new Matrix4f(joint).scale(bone.scale()));
+        }
+        return drawn;
     }
 }
