@@ -203,9 +203,8 @@ public final class HelpCommand implements BasicCommand {
         return sender instanceof Player player && desk.settings().bedrockInChat() && isBedrock(player);
     }
 
-    /** Floodgate gives Bedrock players ids whose upper half is zero; no Java account has one. */
     static boolean isBedrock(Player player) {
-        return player.getUniqueId().getMostSignificantBits() == 0;
+        return de.raindancer.core.platform.client.Bedrock.is(player);
     }
 
     private static void say(CommandSender sender, String key, Object... values) {

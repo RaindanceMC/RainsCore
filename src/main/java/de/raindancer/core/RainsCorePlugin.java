@@ -469,6 +469,7 @@ public final class RainsCorePlugin extends JavaPlugin implements RainsCore, List
         clients.onReady(session -> scoreboards.redraw(session.player()));
         bossBars = new BossBars(new BukkitBarViewers());
         getServer().getPluginManager().registerEvents(worldEntryPoints, this);
+        getServer().getPluginManager().registerEvents(new de.raindancer.core.platform.client.BedrockOnly(), this);
 
         // Before every store, because each of them is handed one. Opening a database applies its
         // schema, so a subsystem given one whose tables are not there yet fails a query at a time in

@@ -48,9 +48,8 @@ public final class HeadSkins {
         return new Skin(null, !isBedrock(id));
     }
 
-    /** Floodgate gives Bedrock players ids whose upper half is zero; no Java account has one. */
     static boolean isBedrock(UUID id) {
-        return id.getMostSignificantBits() == 0;
+        return de.raindancer.core.platform.client.Bedrock.is(id);
     }
 
     synchronized int size() {

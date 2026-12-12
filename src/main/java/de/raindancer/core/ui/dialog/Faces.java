@@ -196,8 +196,8 @@ public final class Faces {
         return (over * alpha + under * (255 - alpha)) / 255;
     }
 
-    /** Floodgate gives Bedrock players ids whose upper half is zero; no Java account has one. */
+    /** Kept for plugins built against it; {@link de.raindancer.core.platform.client.Bedrock#is(UUID)} is the one place this is decided. */
     public static boolean isBedrock(UUID id) {
-        return id.getMostSignificantBits() == 0;
+        return de.raindancer.core.platform.client.Bedrock.is(id);
     }
 }

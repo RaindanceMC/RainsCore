@@ -10,11 +10,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -22,8 +18,6 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 
 /**
  * "Click to rename" in a button's lore shown as a mouse with its left button lit, "Shift right click" as a Shift key
@@ -135,9 +129,9 @@ public final class ClickHints {
         return javaOn && wearing ? Audience.JAVA : Audience.NONE;
     }
 
-    /** Floodgate gives Bedrock players ids whose upper half is zero; no Java account has one. */
+    /** Kept for plugins built against it; {@link de.raindancer.core.platform.client.Bedrock#is(UUID)} is the one place this is decided. */
     public static boolean isBedrock(UUID id) {
-        return id != null && id.getMostSignificantBits() == 0;
+        return de.raindancer.core.platform.client.Bedrock.is(id);
     }
 
     /**
@@ -271,32 +265,13 @@ public final class ClickHints {
     /** The same with more glyph pages in it — the badges' — by their path in the pack. */
     public static Path writeBedrockPack(Path folder, java.util.Map<String, java.awt.image.BufferedImage> pages)
             throws IOException {
-        Files.createDirectories(folder);
-        Path target = folder.resolve("rainscore.mcpack");
-        Path partial = Files.createTempFile(folder, "rainscore", ".mcpack.part");
-        try {
-            try (OutputStream out = Files.newOutputStream(partial); ZipOutputStream zip = new ZipOutputStream(out)) {
-                for (String file : BEDROCK_FILES) {
-                    try (InputStream in = ClickHints.class.getResourceAsStream(BEDROCK_ROOT + file)) {
-                        if (in == null) {
-                            throw new IOException("Core's Bedrock pack is missing " + file);
-                        }
-                        zip.putNextEntry(new ZipEntry(file));
-                        in.transferTo(zip);
-                        zip.closeEntry();
-                    }
-                }
-                for (java.util.Map.Entry<String, java.awt.image.BufferedImage> page : pages.entrySet()) {
-                    zip.putNextEntry(new ZipEntry(page.getKey()));
-                    javax.imageio.ImageIO.write(page.getValue(), "png", zip);
-                    zip.closeEntry();
-                }
-            }
-            Files.move(partial, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } finally {
-            Files.deleteIfExists(partial);
+        java.util.Map<String, byte[]> entries = de.raindancer.core.platform.client.Bedrock.resources(ClickHints.class, BEDROCK_ROOT, BEDROCK_FILES);
+        for (java.util.Map.Entry<String, java.awt.image.BufferedImage> page : pages.entrySet()) {
+            java.io.ByteArrayOutputStream png = new java.io.ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(page.getValue(), "png", png);
+            entries.put(page.getKey(), png.toByteArray());
         }
-        return target;
+        return de.raindancer.core.platform.client.Bedrock.writePack(folder.resolve("rainscore.mcpack"), entries);
     }
 
     private static List<Component> glyphs(String hint, Style there, Audience audience) {
