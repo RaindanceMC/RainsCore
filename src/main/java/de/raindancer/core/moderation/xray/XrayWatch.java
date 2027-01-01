@@ -81,6 +81,12 @@ public final class XrayWatch implements Listener, AutoCloseable {
         }
     }
 
+    /** Told when evidence against somebody weighs more than before, on the thread that region runs on. */
+    @FunctionalInterface
+    public interface Listening {
+        void scored(UUID player, String name, double before, double after);
+    }
+
     private final Plugin plugin;
     private final byte[] secret;
     private final MiningRecords records;
@@ -91,6 +97,7 @@ public final class XrayWatch implements Listener, AutoCloseable {
     private final Map<Material, BlockData> fakes = new ConcurrentHashMap<>();
     private volatile XraySettings settings;
     private volatile XrayEngine engine;
+    private volatile Listening listening;
     private io.papermc.paper.threadedregions.scheduler.ScheduledTask saving;
 
     /**
@@ -126,6 +133,11 @@ public final class XrayWatch implements Listener, AutoCloseable {
         if (before != null && before.veinsPerTenChunks() != fresh.veinsPerTenChunks()) {
             layers.clear();
         }
+    }
+
+    /** One listener; for a plugin that passes suspicion on. Null for none. */
+    public void listening(Listening listener) {
+        this.listening = listener;
     }
 
     /** Blocks of fake ore somebody's client shows right now. Only on their own thread. */
@@ -405,9 +417,15 @@ public final class XrayWatch implements Listener, AutoCloseable {
         Watched watched = players.computeIfAbsent(player.getUniqueId(), ignored -> new Watched());
         long millis = System.currentTimeMillis();
         record.fade(millis, now.halfLifeDays() * DAY_MILLIS);
+        double before = record.score();
         Location eye = player.getEyeLocation();
         restore(player, world, engine.dug(new WorldView(world), layer(world).all(), watched.miner, record, world.getName(),
                 block.getX(), block.getY(), block.getZ(), eye.getX(), eye.getY(), eye.getZ(), sight(player, watched, block), millis));
+        double after = record.score();
+        Listening told = listening;
+        if (told != null && after > before) {
+            told.scored(player.getUniqueId(), player.getName(), before, after);
+        }
         return true;
     }
 
