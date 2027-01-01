@@ -32,6 +32,7 @@ punishment:
   # The full screen a banned player sees instead of joining. \n is a new line.
   banned:
     heading: "<red><bold>You are banned</bold>"
+    # heading-temporary, if you add it, replaces the heading for a ban that ends.
     # <reason> is what the moderator typed.
     reason: "<gray>Reason: <white><reason>"
     permanent: "<gray>This ban does not expire."

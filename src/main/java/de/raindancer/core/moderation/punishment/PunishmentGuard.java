@@ -44,6 +44,9 @@ public final class PunishmentGuard {
 
     private static final MiniMessage MINI = MiniMessage.miniMessage();
 
+    /** Heads a ban that ends, for a plugin that calls those something else. Unset, both kinds share a heading. */
+    public static final String TEMPORARY_HEADING = "punishment.banned.heading-temporary";
+
     private final Punishments punishments;
     private final LongSupplier clock;
 
@@ -177,7 +180,8 @@ public final class PunishmentGuard {
             return builtInBanScreen(ban);
         }
         StringBuilder built = new StringBuilder();
-        append(built, words, "punishment.banned.heading");
+        append(built, words, !ban.isPermanent() && words.has(TEMPORARY_HEADING)
+                ? TEMPORARY_HEADING : "punishment.banned.heading");
         built.append("\n\n");
         append(built, words, "punishment.banned.reason", "reason", ban.reason());
         built.append('\n');

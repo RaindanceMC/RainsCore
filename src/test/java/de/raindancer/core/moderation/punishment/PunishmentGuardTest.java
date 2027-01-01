@@ -2,6 +2,7 @@ package de.raindancer.core.moderation.punishment;
 
 import de.raindancer.core.testkit.TestDatabases;
 
+import de.raindancer.core.ui.messages.Messages;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import de.raindancer.core.data.sql.CoreSchema;
 import de.raindancer.core.data.sql.Database;
@@ -156,6 +157,25 @@ class PunishmentGuardTest {
             assertThat(screen)
                     .as("and not a duration, which is what a very large number would read as")
                     .doesNotContain("Ends in");
+        }
+
+        @Test
+        @DisplayName("a plugin can head a temporary ban differently, and a permanent one keeps its heading")
+        void temporaryHasItsOwnHeading() {
+            Messages words = new Messages(directory.resolve("messages.yml"));
+            words.load(Messages.class.getResourceAsStream("/messages.yml"));
+            guard.messages(words);
+            punishments.punish(ALICE, PunishmentKind.BAN, MOD, "spam", Duration.ofHours(1));
+            punishments.punish(BOB, PunishmentKind.BAN, MOD, "griefing", null);
+
+            assertThat(plain(guard.joinRefusal(ALICE).orElseThrow()))
+                    .as("nobody asked for another heading").contains("You are banned");
+
+            words.define("punishment.banned.heading-temporary", "<yellow>You are timed out");
+            assertThat(plain(guard.joinRefusal(ALICE).orElseThrow()))
+                    .contains("You are timed out").doesNotContain("You are banned").contains("1 hour");
+            assertThat(plain(guard.joinRefusal(BOB).orElseThrow()))
+                    .contains("You are banned").doesNotContain("timed out");
         }
 
         @Test
