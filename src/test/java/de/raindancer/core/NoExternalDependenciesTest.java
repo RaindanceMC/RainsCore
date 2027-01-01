@@ -181,15 +181,16 @@ class NoExternalDependenciesTest {
                     continue;
                 }
                 String source = Files.readString(file);
-                if (source.contains("de.raindancer.core.internal.")
-                        && !file.toString().contains("/scoreboard/")) {
+                boolean wraps = file.toString().contains("/scoreboard/") || file.endsWith("moderation/xray/Sight.java")
+                        && !source.contains("de.raindancer.core.internal.fastboard");
+                if (source.contains("de.raindancer.core.internal.") && !wraps) {
                     trespassers.add(file.toString());
                 }
             }
         }
         assertThat(trespassers)
-                .as("copied-in code is an implementation detail of core.scoreboard; swapping it "
-                        + "out should cost one class, not a search across the project")
+                .as("copied-in code is an implementation detail of core.scoreboard and xray.Sight; swapping "
+                        + "it out should cost one class, not a search across the project")
                 .isEmpty();
     }
 
