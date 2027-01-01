@@ -111,7 +111,7 @@ public final class DialogPage {
     }
 
     /**
-     * Somebody's face, big, above a paragraph — when {@link Faces} has it and the viewer is on Java; the head item
+     * Somebody's face, big, above a paragraph — when {@link Faces} has it and the viewer wears the pack; the head item
      * beside the paragraph otherwise. Fetch it with {@link Faces#load} before building the page.
      */
     public DialogPage face(java.util.UUID who, Supplier<ItemStack> head, String miniMessage) {
@@ -257,8 +257,7 @@ public final class DialogPage {
             parts.add(DialogBody.plainMessage(MINI.deserialize("<red>" + Text.literal(notice)), TEXT_WIDTH));
         }
         for (Part part : body) {
-            java.util.Optional<Component> face = part.face() == null || Faces.isBedrock(player.getUniqueId())
-                    ? java.util.Optional.empty() : Faces.cached(part.face());
+            java.util.Optional<Component> face = Faces.shownTo(player.getUniqueId(), part.face());
             if (face.isPresent()) {
                 parts.add(DialogBody.plainMessage(face.get(), Faces.WIDTH));
                 parts.add(DialogBody.plainMessage(part.text(), TEXT_WIDTH));

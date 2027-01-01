@@ -22,6 +22,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 
 /**
  * A player's face, big, in a dialog: the 8×8 face of their skin with the hat layer on top, drawn as eight lines of
@@ -29,8 +30,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * of a head item, which a dialog draws at sixteen pixels and cannot scale.
  *
  * <p>The skin has to be fetched first ({@link #load}); until it is, {@link #cached} has nothing and a dialog shows
- * the head item instead. Bedrock players have no Java skin, and a Bedrock viewer sees a form without Core's font, so
- * neither gets a face.
+ * the head item instead. Bedrock players have no Java skin, so they have no face, and who does not wear the pack or is on
+ * Bedrock is shown none ({@link #shownTo}).
  */
 public final class Faces {
 
@@ -56,8 +57,19 @@ public final class Faces {
 
     private static final de.raindancer.core.platform.log.LogChannel log = de.raindancer.core.platform.log.Log.of("gui");
     private static final Map<UUID, Known> KNOWN = new ConcurrentHashMap<>();
+    private static volatile Predicate<UUID> wearing = id -> false;
 
     private Faces() {
+    }
+
+    /** @param check who wears the server pack; null for nobody */
+    public static void install(Predicate<UUID> check) {
+        wearing = check == null ? id -> false : check;
+    }
+
+    /** Their face, if it was fetched lately and this viewer's client has the glyphs it is made of. */
+    public static Optional<Component> shownTo(UUID viewer, UUID who) {
+        return who == null || isBedrock(viewer) || !wearing.test(viewer) ? Optional.empty() : cached(who);
     }
 
     /** Their face, if it was fetched lately. */
@@ -141,12 +153,16 @@ public final class Faces {
                     face = null;
                 }
             }
-            if (KNOWN.size() > MOST) {
-                KNOWN.clear();
-            }
-            KNOWN.put(who, new Known(face, System.currentTimeMillis()));
+            know(who, face);
             return null;
         });
+    }
+
+    static void know(UUID who, Component face) {
+        if (KNOWN.size() > MOST) {
+            KNOWN.clear();
+        }
+        KNOWN.put(who, new Known(face, System.currentTimeMillis()));
     }
 
     /** The face of a skin, hat on top; null when the picture is no skin. */

@@ -90,4 +90,23 @@ class FacesTest {
         assertThat(Faces.isBedrock(new UUID(0, 42))).isTrue();
         assertThat(Faces.isBedrock(UUID.randomUUID())).isFalse();
     }
+
+    @Test
+    @DisplayName("only who wears the server pack is shown a face, everybody else would see a grid of boxes")
+    void onlyWithThePack() {
+        UUID steve = UUID.randomUUID();
+        UUID wearing = UUID.randomUUID();
+        Faces.know(steve, Faces.face(skin()));
+
+        assertThat(Faces.shownTo(wearing, steve)).as("before Core says who wears it").isEmpty();
+        Faces.install(id -> id.equals(wearing) || Faces.isBedrock(id));
+        try {
+            assertThat(Faces.shownTo(wearing, steve)).isPresent();
+            assertThat(Faces.shownTo(UUID.randomUUID(), steve)).as("pack declined, or the server sends none").isEmpty();
+            assertThat(Faces.shownTo(new UUID(0, 42), steve)).as("Bedrock").isEmpty();
+            assertThat(Faces.shownTo(wearing, UUID.randomUUID())).as("a face nobody fetched").isEmpty();
+        } finally {
+            Faces.install(null);
+        }
+    }
 }

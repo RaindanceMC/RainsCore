@@ -1084,6 +1084,7 @@ public final class RainsCorePlugin extends JavaPlugin implements RainsCore, List
                 "rainscore:painted-menus", "General", "Painted menus",
                 "Menus drawn as wood, brass and parchment while you wear the server pack.",
                 de.raindancer.core.ui.menu.MenuStyle.PAINTED).shownTo(player -> settings.current().menusPainted()));
+        de.raindancer.core.ui.dialog.Faces.install(resourcePacks::isWearing);
         de.raindancer.core.ui.menu.ClickHints.install(id -> de.raindancer.core.ui.menu.ClickHints.audience(
                 de.raindancer.core.ui.menu.ClickHints.isBedrock(id), resourcePacks.isWearing(id),
                 settings.current().clickIcons(), settings.current().clickIconsBedrock()));
