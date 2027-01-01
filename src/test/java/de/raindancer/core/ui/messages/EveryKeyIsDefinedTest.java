@@ -107,6 +107,10 @@ class EveryKeyIsDefinedTest {
         return Set.copyOf(keys);
     }
 
+    /** Left out of the file on purpose: the code asks whether they are there and has something to say without them. */
+    private static final Set<String> OPTIONAL = Set.of(
+            de.raindancer.core.moderation.punishment.PunishmentGuard.TEMPORARY_HEADING);
+
     /** Dotted paths that are not message keys at all, however much they look like ones. */
     private static final Pattern NOT_A_KEY = Pattern.compile(
             ".*\\.(java|yml|yaml|db|dat|log|txt|zip|png|json|nbt|jar)$"
@@ -153,7 +157,7 @@ class EveryKeyIsDefinedTest {
             String topLevel = key.substring(0, key.indexOf('.'));
             boolean ourNamespace = defined.stream()
                     .anyMatch(known -> known.startsWith(topLevel + "."));
-            if (ourNamespace && !defined.contains(key)) {
+            if (ourNamespace && !defined.contains(key) && !OPTIONAL.contains(key)) {
                 missing.add(key);
             }
         }
@@ -183,6 +187,15 @@ class EveryKeyIsDefinedTest {
                         + "them for nothing. A key genuinely built at runtime belongs in "
                         + "BUILT_AT_RUNTIME, with a note saying where")
                 .isEmpty();
+    }
+
+    @Test
+    @DisplayName("that is optional is not in the file, but named there for whoever wants to add it")
+    void optionalKeysAreNamed() throws IOException {
+        for (String key : OPTIONAL) {
+            assertThat(keysInFile()).doesNotContain(key);
+            assertThat(yaml()).contains("# " + key.substring(key.lastIndexOf('.') + 1) + ",");
+        }
     }
 
     @Test
