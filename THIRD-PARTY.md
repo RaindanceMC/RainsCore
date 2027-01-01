@@ -77,3 +77,18 @@ Unpack, re-apply the package rename, and check `THIRD-PARTY.md` and the version 
 - **Where** shaded under its own package `de.raindancer.client.protocol` (it is part of `platform.client`'s API)
 - **Upstream** <https://github.com/RaindanceMC/client-protocol> — our own, no dependencies; the client mod carries the same jar
 - **Added** 2026-11-13, for RainsCore 2.90.0 — see `NoExternalDependenciesTest.SHADED` for why it is not copied in
+
+## RayTraceAntiXray
+
+- **Where** `src/main/java/de/raindancer/core/internal/raytrace/`
+- **Upstream** <https://github.com/stonar96/RayTraceAntiXray> at commit
+  `9014d7aab524fb6f9805cd3d40a501873d36190f`, the two files `util/BlockIterator.java` and
+  `util/BlockOcclusionCulling.java`
+- **Author** stonar96
+- **License** MIT (Copyright (c) 2021 stonar96); the licence text stands at the top of both files and travels
+  inside the jar as `META-INF/licenses/RayTraceAntiXray.txt`
+- **Copied** 2027-01-01, for RainsCore 2.125.0
+- **Changed** the package, from `com.vanillage.raytraceantixray.util` to `de.raindancer.core.internal.raytrace`,
+  and the licence text added at the top. Nothing else.
+- **How it fits our code** `moderation.xray.Sight` is the only class that uses it: whether a miner could simply
+  have seen a vein. It answers "yes" when in doubt, which is what keeps an honest miner from being suspected.
