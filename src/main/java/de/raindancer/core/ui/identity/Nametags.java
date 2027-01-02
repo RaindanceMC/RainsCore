@@ -24,6 +24,7 @@ import org.bukkit.scoreboard.Team;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BooleanSupplier;
 
 /**
  * The name above a player's head, drawn from {@link Identities#nametag} — so a gradient, decorations and
@@ -52,8 +53,6 @@ public final class Nametags implements Listener {
     private static final double ABOVE_HEAD = 0.3;
     /** As far as a nametag could be seen from; a viewer further away is not asked about. */
     private static final double SIGHT = 128;
-    /** A player's own "show me my name" switch, flipped from their profile. */
-    public static final PlayerSwitch OWN_NAME = new PlayerSwitch("rainscore", "own-nametag", true);
 
     private final Plugin plugin;
     private final Identities identities;
@@ -62,6 +61,7 @@ public final class Nametags implements Listener {
     private final Map<UUID, TextDisplay> displays = new ConcurrentHashMap<>();
 
     private volatile boolean enabled;
+    private volatile BooleanSupplier ownByDefault = () -> true;
     private long ticks;
     private ScheduledTask timer;
 
@@ -73,6 +73,16 @@ public final class Nametags implements Listener {
 
     public boolean isEnabled() {
         return enabled;
+    }
+
+    /** What the server says about seeing one's own name, for whoever never chose. */
+    public void ownByDefault(BooleanSupplier shown) {
+        ownByDefault = shown;
+    }
+
+    /** A player's own "show me my name" switch, flipped from their profile or {@code /preferences}. */
+    public PlayerSwitch ownName() {
+        return new PlayerSwitch("rainscore", "own-nametag", ownByDefault.getAsBoolean());
     }
 
     /** Switches styled nametags on or off for the whole server. */
@@ -189,10 +199,10 @@ public final class Nametags implements Listener {
     /**
      * The name floats where its wearer is, so it must not show to anybody the server hides the wearer
      * from — another plugin's {@code hidePlayer}, a minigame's spectators. Otherwise it gives away a
-     * position the hiding was meant to keep secret. The wearer sees it only on {@link #OWN_NAME}.
+     * position the hiding was meant to keep secret. The wearer sees it only on {@link #ownName}.
      */
     private void matchVisibility(Player wearer, TextDisplay display) {
-        boolean wantsOwn = OWN_NAME.isOn(wearer);
+        boolean wantsOwn = ownName().isOn(wearer);
         for (Player viewer : wearer.getLocation().getNearbyPlayers(SIGHT)) {
             boolean own = viewer.equals(wearer);
             if (rule.seenBy(own, wantsOwn, own || viewer.canSee(wearer))) {
@@ -313,7 +323,7 @@ public final class Nametags implements Listener {
     // ------------------------------------------------------------------ own name
 
     /**
-     * The button on a player's own profile that flips {@link #OWN_NAME}. Nothing on somebody else's profile, and
+     * The button on a player's own profile that flips {@link #ownName}. Nothing on somebody else's profile, and
      * nothing while styled nametags are off — there is no floating name to see then.
      */
     public de.raindancer.core.ui.profile.ProfileExtension profileSwitch() {
@@ -321,7 +331,7 @@ public final class Nametags implements Listener {
             if (!enabled || !viewer.getUniqueId().equals(subject.getUniqueId())) {
                 return null;
             }
-            boolean on = OWN_NAME.isOn(viewer);
+            boolean on = ownName().isOn(viewer);
             org.bukkit.inventory.ItemStack icon = de.raindancer.core.ui.menu.Icons.of(org.bukkit.Material.NAME_TAG,
                     (on ? "<green>" : "<gray>") + "Your own nametag: " + (on ? "shown" : "hidden"),
                     "<gray>See the name above your head",
@@ -329,7 +339,7 @@ public final class Nametags implements Listener {
                     "",
                     "<yellow>Click<gray> to " + (on ? "hide" : "show") + " it for you");
             return new de.raindancer.core.ui.profile.ProfileButton(icon, click -> {
-                OWN_NAME.toggle(viewer);
+                ownName().toggle(viewer);
                 parent.reopen();
             });
         };

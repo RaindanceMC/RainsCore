@@ -40,7 +40,7 @@ sections:
   - question: Can I see my own nametag?
     title: Your own nametag
     text: |
-      Where names above heads are styled, you see your own too, best from behind (F5). If it gets in your way, open {run:/hub}, click <white>Your profile</white> and then <white>Your own nametag</white> to hide it for you alone; the same click brings it back.
+      Where names above heads are styled, {if:core:own-nametag}you see your own too{else}your own is hidden at first{/if}. Open {run:/preferences} and click <white>Your own nametag</white> to hide or show it, for you alone. It is best seen from behind (F5).
   - question: Can I change settings?
     title: Settings
     permission: rainscore.settings

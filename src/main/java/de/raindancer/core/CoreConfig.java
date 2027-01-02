@@ -442,7 +442,13 @@ public record CoreConfig(
         @Describe("Whether people who bought the owner a coffee are the server's supporters, with a badge, perks "
                 + "and /support. Off: there are no supporters here; every perk that was theirs (rod skins, the coffee "
                 + "trail, the cosmetics library, supporter pets) goes to Prime members, and texts point at /prime.")
-        boolean coffeeSupporters
+        boolean coffeeSupporters,
+
+        @In("appearance") @Title("Players see their own nametag")
+        @Describe("Where names above heads are styled: whether you see the name above your own head, best from "
+                + "behind (F5). Off: nobody does, as in plain Minecraft. Either way each player can decide for "
+                + "themselves in /preferences.")
+        boolean ownNametag
 
 ) {
 
@@ -497,5 +503,6 @@ public record CoreConfig(
             false,
             false,
             // Supporters as before; a network that sells Prime instead switches them off.
+            true,
             true);
 }

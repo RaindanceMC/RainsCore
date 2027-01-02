@@ -983,12 +983,13 @@ public final class RainsCorePlugin extends JavaPlugin implements RainsCore, List
         getServer().getPluginManager().registerEvents(new de.raindancer.core.moderation.vanish.VanishChatGuard(
                 this, vanish, new de.raindancer.core.moderation.vanish.VanishedSpeech(), messages, buttons), this);
         nametags = new de.raindancer.core.ui.identity.Nametags(this, identities, vanish);
+        nametags.ownByDefault(() -> settings == null || settings.current().ownNametag());
         getServer().getPluginManager().registerEvents(nametags, this);
         // A player's own settings are one window, /preferences, which their own profile opens too.
         de.raindancer.core.ui.preference.Preferences.offer(this, de.raindancer.core.ui.preference.Preference.toggle(
                 "rainscore:own-nametag", "General", "Your own nametag",
                 "See the name above your head yourself, best from behind (F5).",
-                de.raindancer.core.ui.identity.Nametags.OWN_NAME).shownTo(player -> nametags.isEnabled()));
+                player -> nametags.ownName().isOn(player), (player, on) -> nametags.ownName().set(player, on)).shownTo(player -> nametags.isEnabled()));
         de.raindancer.core.ui.preference.Preferences.offer(this, de.raindancer.core.ui.preference.Preference.page(
                 "rainscore:sidebar", "General", "Your sidebar", "What is on the right of your screen, in the order"
                         + " you like.", (player, parent) -> new de.raindancer.core.ui.scoreboard.SidebarMenu(player,
