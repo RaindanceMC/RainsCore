@@ -285,9 +285,17 @@ public final class ResourcePacks {
         if (player == null) {
             return;
         }
-        PackBuild build = current;
         List<HostedPack> alreadyHosted = hosted();
+        PackBuild build = current;
         boolean nothingBuilt = build == null || build.isEmpty();
+        if (!nothingBuilt && !isDownloadable(build)) {
+            // An owner needs to know the pack they built is going nowhere. The hosted ones have their own address
+            // and still go out.
+            log.warn("The resource pack is built but there is nowhere to download it from; it was not sent{}. "
+                    + "Start the pack server or set a URL.", alreadyHosted.isEmpty() ? "" : ", only the hosted one");
+            build = null;
+            nothingBuilt = true;
+        }
         if (nothingBuilt && alreadyHosted.isEmpty()) {
             return;
         }
@@ -310,17 +318,8 @@ public final class ResourcePacks {
         }
         if (!nothingBuilt) {
             for (PackPart part : build.parts()) {
-                String url = urls.apply(part.fileName());
-                if (url == null || url.isBlank()) {
-                    // Not the player's problem and not silently theirs to suffer: without a URL there
-                    // is nothing to send, and an owner needs to know the pack they built is going
-                    // nowhere.
-                    log.warn("The resource pack is built but there is nowhere to download it from; "
-                            + "nothing was sent. Start the pack server or set a URL.");
-                    return;
-                }
-                offers.add(new PackOffer(Hashes.packId(part.label(), part.sha1()), url, part.sha1(),
-                        required, prompt));
+                offers.add(new PackOffer(Hashes.packId(part.label(), part.sha1()), urls.apply(part.fileName()),
+                        part.sha1(), required, prompt));
             }
         }
 
@@ -329,6 +328,10 @@ public final class ResourcePacks {
         // All of them in one request: the client applies them in order, and sending them one at a
         // time would be one prompt per pack and one chance per pack for the order to come out wrong.
         sink.send(player, List.copyOf(offers));
+    }
+
+    private boolean isDownloadable(PackBuild build) {
+        return build.parts().stream().map(part -> urls.apply(part.fileName())).noneMatch(url -> url == null || url.isBlank());
     }
 
     /**

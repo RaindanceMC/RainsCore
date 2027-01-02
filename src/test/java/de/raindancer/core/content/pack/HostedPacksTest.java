@@ -204,6 +204,28 @@ class HostedPacksTest {
         }
 
         @Test
+        @DisplayName("a built pack without an address does not keep the hosted one from being sent")
+        void builtWithoutAnAddressDoesNotHoldItBack() throws IOException {
+            ResourcePacks packs = packs();
+            packs.urls(name -> "");
+            packs.contribute(PackContribution.of("Claims", "icons", zip("claims.zip")));
+            packs.host(HostedPack.at("theme", "https://packs.example/theme.zip", A_HASH));
+            packs.rebuild();
+
+            packs.sendTo(SOMEBODY);
+            packs.sendTo(SOMEBODY);
+
+            assertThat(sent).as("sent once, not on every try").hasSize(1);
+            assertThat(sent.get(0)).extracting(PackOffer::url).containsExactly("https://packs.example/theme.zip");
+
+            packs.urls(name -> "http://localhost:8080/packs/" + name);
+            packs.sendTo(SOMEBODY);
+
+            assertThat(sent).as("the built half is offered once it has an address").hasSize(2);
+            assertThat(sent.get(1)).hasSize(2);
+        }
+
+        @Test
         @DisplayName("everything goes in one request, as one prompt")
         void oneRequest() throws IOException {
             ResourcePacks packs = packs();
